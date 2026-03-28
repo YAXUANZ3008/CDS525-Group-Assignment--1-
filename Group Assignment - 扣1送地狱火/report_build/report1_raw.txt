@@ -1,0 +1,245 @@
+Introduction
+Air pollution is a common problem in many cities and it can directly affect people’s health and daily life. Because of this, predicting future air quality is meaningful for both the public and city management. If the pollution level can be estimated earlier, it may help with warning systems, travel advice, and environmental control. In this project, we focus on urban air-quality time-series forecasting. Instead of doing classification, we treat it as a prediction task and try to forecast the next-hour values of several pollutant variables from historical data. This also matches the project requirement, which asks us to explain the problem, the project idea, its practical use, and current popular techniques.
+For the dataset, we used the UCI Air Quality dataset. It contains hourly air-monitoring records collected over a continuous period, so it is suitable for time-series modeling. The dataset includes pollutant values, sensor readings, and weather-related variables. In our project, the prediction targets are CO(GT), C6H6(GT), NOx(GT), and NO2(GT). Other sensor and meteorological features, such as PT08 sensor readings, temperature, relative humidity, and absolute humidity, are used as input features. This makes the task a multivariate multi-output forecasting problem, which is more meaningful than predicting only one variable.
+Before modeling, the raw data had to be cleaned. First, empty columns and blank rows were removed. Then the original Date and Time columns were merged into one DateTime column, and all records were sorted in chronological order. This step is important because the order of observations must be kept in time-series prediction. After that, the value -200 was treated as missing data, since it represents invalid measurements in this dataset rather than real observations. The variable NMHC(GT) was dropped because it had too many missing values.
+For the remaining missing values, we used time-based interpolation, followed by forward filling and backward filling. After cleaning, the dataset was split into training, validation, and test sets in a 70:15:15 ratio based on time order, so that no future information leaked into the training stage. Then MinMaxScaler was applied, with the scaler fitted only on the training set. Finally, a 24-hour sliding window was used to convert the tabular data into model-ready sequences. This preprocessing step produced the final input data for later LSTM or GRU experiments.
+## 模型设计
+1. 模型架构 ：
+- 双向LSTM层：捕获时间序列的双向依赖关系
+- 普通LSTM层：进一步提取时间特征
+- 全连接层：整合特征并输出预测结果
+- Dropout层：防止过拟合
+2. 模型参数 ：
+- 输入形状：(24, 12) - 24小时的历史数据，12个特征
+- 输出形状：4 - 同时预测4个空气质量指标
+- 优化器：Adam
+- 损失函数：MSE
+- 评估指标：MAE, MAPE
+3. 训练策略 ：
+- 早停机制：防止过拟合
+- 模型检查点：保存最佳模型
+- 学习率衰减：提高训练稳定性
+## 实现文件
+创建了 memberB.py 文件，包含以下功能：
+- 加载成员A预处理的数据
+- 构建和训练模型
+- 评估模型性能
+- 保存训练好的模型
+- 可视化训练过程
+- 提供预测示例
+## 技术特点
+1. 双向LSTM ：相比传统LSTM，能同时考虑过去和未来的时间信息，提高预测精度
+2. 多变量输出 ：一次预测多个空气质量指标，更符合实际应用场景
+3. 完整的训练流程 ：包含数据加载、模型构建、训练、评估和预测的完整流程
+4. 模型优化 ：通过Dropout、早停等技术提高模型性能
+5. 结果可视化 ：通过图表展示训练过程和预测结果
+Loss Function Comparison Experiment Report
+1. Experiment Overview
+This experiment focuses on the loss_comparison_experiment module. Under fixed model structure and training settings, it quantitatively compares the fitting performance, convergence speed, and generalization ability of three loss functions: MSE, MAE, and Huber for a multi-variate time-series prediction task. The goal is to select the optimal loss function for the target model.
+2. Experimental Setup
+Task: Multi-output time-series prediction (air quality forecasting)
+Fixed Model: Bidirectional LSTM(64) + LSTM(32) + Dense layers
+Optimizer: Adam
+Batch Size: 32
+Max Epochs: 100
+Callbacks: EarlyStopping (patience=10)
+Random Seed: 42 (for reproducibility)
+Evaluation Metrics: Loss value, MAE, MAPE
+3. Quantitative Result
+Loss Function
+Epochs Ran
+Best Val Loss
+Test Loss
+Test MAE
+Test MAPE
+Huber
+47
+0.00200
+0.00217
+0.04581
+94238.30
+MSE
+46
+0.00375
+0.00445
+0.04559
+94057.17
+MAE
+50
+0.04173
+0.04192
+0.04192
+89829.65
+4. Performance Analysis
+4.1 Huber Loss
+Achieves the lowest validation loss and test loss; shows the strongest generalization.
+Combines advantages of MSE and MAE, robust to outliers and noise.
+Stable training process and fast convergence.
+4.2 MSE (Mean Squared Error)
+Fastest convergence (46 epochs).
+Penalizes large errors heavily, leading to high fitting precision.
+Sensitive to outliers; stability is weaker than Huber.
+4.3 MAE (Mean Absolute Error)
+Robust to outliers but produces extremely high loss values.
+Slowest convergence (50 epochs).
+Poor overall fitting and generalization; only slightly better in MAE metric.
+5. Overall Conclusions
+Best Choice: Huber loss is the optimal option for this task, with the lowest loss, strong generalization, and stable training.
+Alternative: MSE loss can be used for fast model iteration due to its quick convergence.
+Not Recommended: MAE loss is unsuitable for this time-series prediction task because of poor fitting performance.
+6. Experiment Output Files
+loss_comparison_results.csv
+loss_comparison_results.json
+loss_comparison_history.png
+# 超参数敏感性分析报告
+## 1. 实验目的
+本实验旨在分析不同学习率和批次大小对基于Huber损失函数的双向LSTM模型性能的影响，以确定最优超参数配置，提升空气质量预测模型的准确性。
+## 2. 实验设计
+### 2.1 实验参数设置
+- 损失函数 ：Huber损失函数（基于前期实验结论，Huber损失函数表现最佳）
+- 学习率 ：0.1、0.01、0.001、0.0001
+- 批次大小 ：8、16、32、64、128
+- 总实验次数 ：4×5=20组
+### 2.2 评估指标
+- 验证损失（Validation Loss）
+- 测试平均绝对误差（Test MAE）
+- 测试平均绝对百分比误差（Test MAPE）
+## 3. 结果分析
+### 3.1 最佳超参数配置
+通过网格搜索实验，确定最优超参数组合为：
+- 学习率 ：0.001
+- 批次大小 ：32
+- 验证损失 ：0.001955
+- 测试MAE ：0.045058
+- 测试MAPE ：98391.023438
+### 3.2 学习率敏感性分析
+学习率对模型性能的影响较为显著：
+- 最优学习率 ：0.001（平均验证损失0.001996）
+- 次优学习率 ：0.01（平均验证损失0.002282）
+- 最差学习率 ：0.1（平均验证损失0.014611）
+分析 ：学习率为0.1时，模型出现明显的过拟合现象，验证损失显著高于其他学习率配置。这表明较大的学习率可能导致模型训练不稳定，无法收敛到最优解。
+### 3.3 批次大小敏感性分析
+批次大小对模型性能的影响相对较小：
+- 最优批次大小 ：64（平均验证损失0.005112）
+- 次优批次大小 ：32（平均验证损失0.005223）
+- 最差批次大小 ：8（平均验证损失0.005496）
+分析 ：批次大小在8-128范围内变化时，模型性能差异不大，这表明模型对批次大小的变化不太敏感。较大的批次大小（64、128）略优于较小的批次大小，可能是因为较大的批次能够提供更稳定的梯度估计。
+## 4. 结论与建议
+### 4.1 主要结论
+1. 学习率是关键超参数 ：学习率对模型性能影响显著，选择合适的学习率（如0.001）是模型成功的关键。
+2. 批次大小影响较小 ：在8-128范围内，批次大小对模型性能的影响相对有限。
+3. 最优配置 ：学习率0.001、批次大小32的组合在验证集和测试集上均表现最佳。
+### 4.2 建议
+1. 模型训练 ：采用学习率0.001、批次大小32的配置进行最终模型训练。
+2. 后续优化 ：可以考虑进一步微调学习率（如在0.0005-0.002之间）以获得更优性能。
+3. 计算效率 ：在计算资源允许的情况下，可考虑使用批次大小64以平衡性能和训练速度。
+## 5. 实验文件
+本实验生成的结果文件保存在 memberD_result 目录中，包括：
+- hyperparameter_sensitivity_results.csv ：详细的实验结果表格
+- hyperparameter_sensitivity_results.json ：实验结果的JSON格式
+- learning_rate_comparison_Huber.png ：学习率对比可视化
+- batch_size_comparison_Huber.png ：批次大小对比可视化
+4. 预测结果展示与性能分析（Demonstration & Performance）
+为了直观验证模型的实际预测效果，我们提取了测试集中的前 100 个时间步样本，完成了预测结果的可视化与深入的误差分析，这部分是对模型最终预测能力的核心验证。
+4.1 预测值与真实值整体对比
+我们首先针对 4 个目标变量，绘制了预测值与真实值的时间序列对比图，直观展示模型对时序波动的捕捉能力：
+从图中可以看到，模型整体能够很好地捕捉到各个变量的变化趋势：无论是日常的小幅波动，还是阶段性的峰值变化，预测值都能和真实值保持基本一致的变化方向。这说明模型已经学习到了时序数据中的依赖关系，具备不错的泛化预测能力。
+4.2 整体预测性能与污染物预测难度
+为了量化模型的预测效果，我们计算了每个目标变量的平均绝对误差（MAE）与均方根误差（RMSE），结果如下表所示：
+目标变量
+平均绝对误差 (MAE)
+均方根误差 (RMSE)
+相对湿度 (RH)
+45.7436
+57.4985
+绝对湿度 (AH)
+19.2921
+27.5562
+温度 (T)
+1.6919
+2.2588
+臭氧传感器数据 (PT08.S5 (O3))
+0.2856
+0.3666
+为了更直观对比不同变量的预测难度，我们绘制了 MAE 的对比图：
+从结果可以看到，不同变量的预测难度存在明显差异：相对湿度（RH）的预测误差最大，说明它的预测难度最高，这可能是因为湿度的波动范围更大，且受更多复杂环境因素的共同影响；而臭氧传感器数据（PT08.S5 (O3)）的预测误差最小，模型对它的预测效果最好，说明该变量的时序规律更容易被模型捕捉。
+4.3 高峰时段的误差特点分析
+为了分析模型在高波动、高峰值时段的表现，我们定义前 10% 的高浓度样本为高峰时段，对比了高峰与非高峰时段的平均误差，结果如下：
+目标变量
+高峰时段 MAE
+非高峰时段 MAE
+高峰 / 非高峰误差比
+绝对湿度 (AH)
+59.4513
+14.8299
+4.0089
+臭氧传感器数据 (PT08.S5 (O3))
+0.5772
+0.2420
+2.3855
+相对湿度 (RH)
+66.6231
+43.4236
+1.5343
+温度 (T)
+1.3615
+1.7286
+0.7876
+我们可以发现，除了温度（T）之外，其余三个变量的高峰时段误差都明显高于非高峰时段：
+绝对湿度（AH）的高峰误差达到了非高峰的 4 倍，臭氧的高峰误差也达到了非高峰的 2.38 倍
+这说明模型在面对极端高峰的波动时，预测能力会有明显的下降，对极端峰值的捕捉能力还有提升的空间
+而温度的高峰误差反而略低，说明温度的高峰规律相对更容易被模型学习到。
+4.4 小结
+整体来看，我们的模型在日常的预测中已经具备了不错的效果，能够准确捕捉大部分时段的变量变化趋势。但是在极端高峰的时段，模型的预测误差会有明显的上升，同时不同变量的预测难度也存在差异。后续我们可以针对难预测的变量，以及高峰时段的样本，进一步优化模型，提升极端情况的预测能力。
+4. Demonstration and Performance Analysis
+To directly verify the actual prediction effect of our model, we extracted the first 100 time-step samples from the test set, finished the visualization of prediction results and in-depth error analysis. This part is the core validation of the model's final prediction ability.
+4.1 Comparison between Predicted and True Values
+First, we drew a time-series comparison plot for the 4 target variables, to show how well the model catches the time-series changes:
+From the plot, we can see that our model can well catch the change trend of all variables. For both daily small changes and stage peaks, the predicted values can keep the same change direction with the true values. This shows that our model has learned the time dependencies in the data, and has good generalization prediction ability.
+4.2 Overall Performance and Prediction Difficulty
+To measure the prediction effect, we calculated Mean Absolute Error (MAE) and Root Mean Squared Error (RMSE) for each target variable. The results are shown in the table below:
+Pollutant
+MAE
+RMSE
+Relative Humidity (RH)
+45.7436
+57.4985
+Absolute Humidity (AH)
+19.2921
+27.5562
+Temperature (T)
+1.6919
+2.2588
+O3 Sensor Data (PT08.S5(O3))
+0.2856
+0.3666
+To make the comparison of prediction difficulty easier to see, we drew a MAE comparison plot:
+From the results, we can see that different variables have different prediction difficulty:Relative Humidity (RH) has the largest prediction error, which means it is the hardest to predict. This may be because RH has a larger change range, and is affected by more complex environment factors. While the ozone sensor data (PT08.S5(O3)) has the smallest error, our model has the best prediction effect on it, which means the time rule of this variable is easier for the model to learn.
+4.3 Error Analysis on Peak Periods
+To see how the model works during high-change, peak-value periods, we defined the top 10% high-concentration samples as peak periods. We compared the average error between peak periods and normal periods, the results are as follows:
+Pollutant
+Peak MAE
+Non-Peak MAE
+Peak/Non-Peak Error Ratio
+Absolute Humidity (AH)
+59.4513
+14.8299
+4.0089
+O3 Sensor Data (PT08.S5(O3))
+0.5772
+0.2420
+2.3855
+Relative Humidity (RH)
+66.6231
+43.4236
+1.5343
+Temperature (T)
+1.3615
+1.7286
+0.7876
+We found that except Temperature (T), the error of the other 3 variables in peak periods is clearly higher than normal periods:
+For Absolute Humidity (AH), the peak error is 4 times of the normal period. For ozone, the peak error is 2.38 times of the normal period.
+This means when the model faces extreme peak changes, its prediction ability will drop clearly. The model still has room to improve its ability to catch extreme peaks.
+For temperature, the peak error is a little lower, which means the rule of temperature peaks is easier for the model to learn.
+4.4 Summary
+Overall, our model has good performance in daily prediction, it can catch the variable change trend in most time periods correctly. But during extreme peak periods, the prediction error will increase clearly. Also, different variables have different prediction difficulty. In the future, we can further optimize the model for hard-to-predict variables and peak-period samples, to improve the prediction ability in extreme situations.

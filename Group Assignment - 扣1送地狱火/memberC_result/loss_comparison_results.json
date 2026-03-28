@@ -1,0 +1,35 @@
+[
+  {
+    "loss_name": "MSE",
+    "epochs_ran": 46,
+    "final_train_loss": 0.0026239168364554644,
+    "best_val_loss": 0.0037518490571528673,
+    "best_val_mae": 0.04248294234275818,
+    "best_val_mape": 78007.6171875,
+    "test_loss": 0.004450017586350441,
+    "test_mae": 0.045586343854665756,
+    "test_mape": 94057.171875
+  },
+  {
+    "loss_name": "MAE",
+    "epochs_ran": 50,
+    "final_train_loss": 0.0346694178879261,
+    "best_val_loss": 0.041734710335731506,
+    "best_val_mae": 0.041734710335731506,
+    "best_val_mape": 83894.5390625,
+    "test_loss": 0.04191609472036362,
+    "test_mae": 0.04191609472036362,
+    "test_mape": 89829.6484375
+  },
+  {
+    "loss_name": "Huber",
+    "epochs_ran": 47,
+    "final_train_loss": 0.0014060130342841148,
+    "best_val_loss": 0.002004144247621298,
+    "best_val_mae": 0.04428810626268387,
+    "best_val_mape": 90932.4609375,
+    "test_loss": 0.002172859851270914,
+    "test_mae": 0.04581480845808983,
+    "test_mape": 94238.3046875
+  }
+]
